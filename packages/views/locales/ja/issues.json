@@ -301,6 +301,28 @@
     "relation_blocked": "ブロック中"
   },
   "display": {
+    "column_width": "列の幅",
+    "fit_to_screen": "画面に合わせる",
+    "reset_width": "幅をリセット",
+    "hide_empty_columns": "空の列を隠す",
+    "show_empty_columns": "空の列を表示",
+    "parent_agent_activity": "非表示のサブ課題のエージェントの活動を表示",
+    "priority_placement": "優先度の位置",
+    "property_placement": "プロパティの位置",
+    "property_region": "{{property}} の位置",
+    "move_property_up": "{{property}} を上に移動",
+    "move_property_down": "{{property}} を下に移動",
+    "reference_source": "リンク先",
+    "property_reference_source": "{{property}} のリンク先",
+    "reference_none": "リンクなし",
+    "reference_own": "このプロパティの URL を使用",
+    "column_width_value": "{{width}} px",
+    "board_regions": {
+      "header": "ヘッダー",
+      "properties": "プロパティ",
+      "footer": "フッター",
+      "hidden": "非表示"
+    },
     "tooltip": "表示設定",
     "button": "表示",
     "grouping_section": "グループ化",

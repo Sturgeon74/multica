@@ -308,6 +308,10 @@ const ISSUES: Entry[] = [
   ["board-card-padding-y", "Top and bottom padding of a board card.", "var(--space-sm, 0.75rem)"],
   ["board-card-padding-x", "Side padding of a board card.", "0.625rem"],
   ["board-card-gap", "Space between cards in a board column.", "var(--space-xs, 0.5rem)"],
+  ["board-column-width", "Default width of a board column. An explicit width or Fit to screen in Display takes precedence.", "280px"],
+  ["board-column-gap", "Horizontal spacing between board columns.", "1rem"],
+  ["board-card-title-size", "Issue title font size in a board card.", "var(--text-body)"],
+  ["board-card-title-weight", "Issue title font weight in a board card.", "500"],
 ];
 
 const HEADING_SIZES = [

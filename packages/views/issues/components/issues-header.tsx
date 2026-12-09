@@ -139,6 +139,7 @@ import { useColumnStatuses } from "../surface/column-statuses-context";
 import { matchesPinyin } from "../../editor/extensions/pinyin-match";
 import { FILTER_ITEM_CLASS, HoverCheck } from "../../common/hover-check";
 import { TableColumnPicker } from "./table-view";
+import { BoardDisplayControls } from "./board-display-controls";
 import { DisplayChip, SortDirectionButton } from "./display-parts";
 import { AdvancedFilterPanel, stopMenuSearchKeys } from "./advanced-filter-panel";
 import { PropertyFilterOptions } from "./property-filter-options";
@@ -2142,7 +2143,7 @@ export function IssueDisplayControls({
             />
             <TooltipContent side="bottom">{t(($) => $.display.tooltip)}</TooltipContent>
           </Tooltip>
-          <PopoverContent align="end" className="w-88 p-3">
+          <PopoverContent align="end" className="w-88 max-h-[var(--available-height)] overflow-y-auto p-3">
             {/* Spacing separates sections — no dividers (see UI rules). */}
             {!hideViewToggle && (
               <div
@@ -2456,6 +2457,9 @@ export function IssueDisplayControls({
                     ))}
                   </div>
                 </div>
+              )}
+              {(viewMode === "board" || viewMode === "swimlane") && (
+                <BoardDisplayControls properties={workspaceProperties} showColumnControls={viewMode === "board"} />
               )}
               </div>
             )}

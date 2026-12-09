@@ -3,7 +3,7 @@
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { cn } from "@multica/ui/lib/utils";
 
-import { useState, useCallback, useMemo, useEffect, useRef, memo } from "react";
+import { useState, useCallback, useMemo, useEffect, useRef, memo, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   DndContext,
@@ -24,6 +24,8 @@ import type {
   IssueProperty,
 } from "@multica/core/types";
 import { useViewStore } from "@multica/core/issues/stores/view-store-context";
+import { Button } from "@multica/ui/components/ui/button";
+import { BOARD_COLUMN_MIN_WIDTH, BOARD_COLUMN_MAX_WIDTH } from "@multica/core/issues/stores/board-display";
 import { propertyIdFromViewKey } from "@multica/core/issues/stores/view-store";
 import { propertyListOptions, useSetIssueProperty, useUnsetIssueProperty } from "@multica/core/properties";
 import { useWorkspaceId } from "@multica/core/hooks";
@@ -270,6 +272,7 @@ function BoardViewImpl({
   projectId,
   onCreateIssue,
   statusPagination,
+  hasActiveFilters = false,
   groupBranches,
 }: {
   issues: Issue[];
@@ -281,10 +284,16 @@ function BoardViewImpl({
   projectId?: string;
   onCreateIssue?: (defaults: IssueCreateDefaults) => void;
   statusPagination?: IssueStatusPagination;
+  hasActiveFilters?: boolean;
   groupBranches?: IssueGroupBranches;
 }) {
   const { t } = useT("issues");
   const storeGrouping = useViewStore((s) => s.grouping);
+  const boardDisplay = useViewStore((s) => s.boardDisplay);
+  const showSubIssues = useViewStore((s) => s.showSubIssues);
+  const [revealEmptyColumns, setRevealEmptyColumns] = useState(false);
+  const [activeCardWidth, setActiveCardWidth] = useState(BOARD_CARD_WIDTH);
+  const [dragGroups, setDragGroups] = useState<Set<string> | null>(null);
   const sortBy = useViewStore((s) => s.sortBy);
   const boardWsId = useWorkspaceId();
   const catalog = useIssueStatuses(boardWsId);
@@ -556,6 +565,38 @@ function BoardViewImpl({
     beginSettle,
   } = useDragSettle(() => buildColumns(groupedIssues, groups, grouping, groupingOptionIds));
 
+  // A filtered count cannot establish that a column is empty. Keep every
+  // destination mounted during dragging, settling and incomplete reads.
+  const canHideEmpty = !!boardDisplay?.hideEmptyColumns && !hasActiveFilters &&
+    showSubIssues !== false && !groupBranches?.isLoading && !groupBranches?.isRefreshing &&
+    !groupBranches?.isError;
+  const emptyGroupIds = canHideEmpty
+    ? new Set(groups.flatMap((group) => {
+        const page = group.status ? statusPagination?.[group.status] : groupPagination?.[group.id];
+        const knownEmptyGroup = groupBranches?.enabled && !groupBranches.hasMoreGroups &&
+          (group.propertyId !== undefined || group.projectId === null);
+        const count = page?.total ?? group.totalCount ?? (knownEmptyGroup ? 0 : undefined);
+        const complete = !page || (!page.isLoading && !page.isFetching && !page.isError && !page.hasMore);
+        return complete && count === 0 && !columns[group.id]?.length ? [group.id] : [];
+      }))
+    : null;
+  // Reveal the same columns before a drag and retain that geometry throughout.
+  const heldGroups = activeIssue || isSettlingRef.current ? dragGroups : null;
+  const shownGroups = heldGroups
+    ? groups.filter((group) => heldGroups.has(group.id))
+    : !revealEmptyColumns && emptyGroupIds?.size
+      ? groups.filter((group) => !emptyGroupIds.has(group.id))
+      : groups;
+  // Percentage widths follow the scroll container as the sidebar/window changes.
+  const additionalColumns = Number(!!groupBranches?.hasMoreGroups);
+  const gaps = Math.max(0, shownGroups.length + additionalColumns - 1);
+  const reserved = `(${additionalColumns * 32}px + ${gaps} * var(--board-column-gap,1rem) + var(--board-peek-reserved,0px))`;
+  const boardStyle = {
+    "--board-effective-column-width": boardDisplay?.fitToScreen && shownGroups.length > 0
+      ? `clamp(${BOARD_COLUMN_MIN_WIDTH}px, (100% - ${reserved}) / ${shownGroups.length}, ${BOARD_COLUMN_MAX_WIDTH}px)`
+      : boardDisplay?.columnWidth != null ? `${boardDisplay.columnWidth}px` : undefined,
+  } as CSSProperties;
+
   useEffect(() => {
     if (!isDraggingRef.current && !isSettlingRef.current) {
       setColumns(buildColumns(groupedIssues, groups, grouping, groupingOptionIds));
@@ -608,9 +649,14 @@ function BoardViewImpl({
       skipDropAnimationRef.current = false;
       isDraggingRef.current = true;
       const issue = issueMapRef.current.get(event.active.id as string) ?? null;
+      const target = event.activatorEvent.target;
+      const card = target instanceof Element ? target.closest("[data-board-card]") : null;
+      setActiveCardWidth(card?.getBoundingClientRect().width || BOARD_CARD_WIDTH);
+      setDragGroups(new Set(shownGroups.map(({ id }) => id)));
+
       setActiveIssue(issue);
     },
-    [isDraggingRef],
+    [isDraggingRef, shownGroups],
   );
 
   const handleDragOver = useCallback(
@@ -845,6 +891,20 @@ function BoardViewImpl({
 
   return (
     <BoardWorkflowContext.Provider value={boardWorkflow}>
+    {!!(emptyGroupIds?.size || (canHideEmpty && revealEmptyColumns)) && (
+      <div className="flex shrink-0 justify-end px-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-pressed={revealEmptyColumns}
+          disabled={!!activeIssue}
+          onClick={() => setRevealEmptyColumns((show) => !show)}
+        >
+          {t(($) => $.display.show_empty_columns)}
+        </Button>
+      </div>
+    )}
     <DndContext
       sensors={sensors}
       collisionDetection={collisionDetection}
@@ -861,9 +921,10 @@ function BoardViewImpl({
         onPointerCancel={pan.onPointerCancel}
         onLostPointerCapture={pan.onLostPointerCapture}
         data-board-scroller=""
+        style={boardStyle}
         data-tab-scroll-root="board"
         className={cn(
-          "flex flex-1 min-h-0 gap-4 overflow-x-auto p-2",
+          "flex min-w-0 flex-1 min-h-0 gap-[var(--board-column-gap,1rem)] overflow-x-auto p-2 group-data-[peek-open]/peek:[--board-peek-reserved:calc(min(var(--issue-peek-width),100%-1rem)+var(--board-column-gap,1rem))]",
           // While a side peek is open, a trailing spacer as wide as the panel
           // lets every column scroll clear of it (IssuePeekHost).
           "group-data-[peek-open]/peek:after:w-(--issue-peek-width) group-data-[peek-open]/peek:after:shrink-0 group-data-[peek-open]/peek:after:content-['']",
@@ -884,7 +945,7 @@ function BoardViewImpl({
             </div>
           )
         ) : (
-          groups.map((group) =>
+          shownGroups.map((group) =>
             isStatusGroup(group) ? (
               <ServerPaginatedBoardColumn
                 key={group.id}
@@ -941,7 +1002,7 @@ function BoardViewImpl({
 
       <DragOverlay dropAnimation={dropAnimation}>
         {activeIssue ? (
-          <div style={{ width: BOARD_CARD_WIDTH }} className={ISSUE_DRAG_OVERLAY_CLASS}>
+          <div style={{ width: activeCardWidth }} className={ISSUE_DRAG_OVERLAY_CLASS}>
             <BoardCardContent
               issue={activeIssue}
               childProgress={childProgressMap.get(activeIssue.id)}
@@ -1022,6 +1083,7 @@ const ServerPaginatedBoardColumn = memo(function ServerPaginatedBoardColumn({
       onCreateIssue={onCreateIssue}
       sortLabel={sortLabel}
       footer={footer}
+      empty={!page || (!page.isLoading && !page.isFetching && !page.isError && page.total === 0)}
     />
   );
 });

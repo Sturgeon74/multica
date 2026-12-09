@@ -298,6 +298,28 @@
     "relation_blocked": "Bloqueado"
   },
   "display": {
+    "column_width": "Ancho de columna",
+    "fit_to_screen": "Ajustar a la pantalla",
+    "reset_width": "Restablecer ancho",
+    "hide_empty_columns": "Ocultar columnas vacías",
+    "show_empty_columns": "Mostrar columnas vacías",
+    "parent_agent_activity": "Mostrar actividad de agentes de subtareas ocultas",
+    "priority_placement": "Posición de la prioridad",
+    "property_placement": "Posición de las propiedades",
+    "property_region": "Posición de {{property}}",
+    "move_property_up": "Mover {{property}} hacia arriba",
+    "move_property_down": "Mover {{property}} hacia abajo",
+    "reference_source": "Destino del enlace",
+    "property_reference_source": "Destino del enlace de {{property}}",
+    "reference_none": "Sin enlace",
+    "reference_own": "Usar las URL de esta propiedad",
+    "column_width_value": "{{width}} px",
+    "board_regions": {
+      "header": "Encabezado",
+      "properties": "Propiedades",
+      "footer": "Pie",
+      "hidden": "Oculta"
+    },
     "tooltip": "Opciones de visualización",
     "button": "Visualización",
     "grouping_section": "Agrupación",

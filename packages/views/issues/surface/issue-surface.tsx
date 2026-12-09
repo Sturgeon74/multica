@@ -406,6 +406,7 @@ function IssueSurfaceContent({
                 projectId={controller.projectId}
                 onCreateIssue={canCreate ? openCreateIssue : undefined}
                 statusPagination={controller.statusPagination}
+                hasActiveFilters={controller.hasActiveFilters}
                 groupBranches={controller.groupBranches}
               />
             )}

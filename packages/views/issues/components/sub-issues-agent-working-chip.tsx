@@ -20,6 +20,7 @@ import { useT } from "../../i18n";
 interface SubIssuesAgentWorkingChipProps {
   /** Parent issue whose direct children this chip aggregates over. */
   parentIssueId: string;
+  align?: "start" | "end";
 }
 
 /**
@@ -43,6 +44,7 @@ interface SubIssuesAgentWorkingChipProps {
 export const SubIssuesAgentWorkingChip = memo(
   function SubIssuesAgentWorkingChip({
     parentIssueId,
+    align = "start",
   }: SubIssuesAgentWorkingChipProps) {
     const { t } = useT("issues");
     const wsId = useWorkspaceId();
@@ -71,7 +73,7 @@ export const SubIssuesAgentWorkingChip = memo(
             })}
           </ShimmerText>
         </HoverCardTrigger>
-        <HoverCardContent align="start" className="w-72">
+        <HoverCardContent align={align} className="w-72">
           <WorkingAgentsHoverContent agents={agents} units={units} />
         </HoverCardContent>
       </HoverCard>
