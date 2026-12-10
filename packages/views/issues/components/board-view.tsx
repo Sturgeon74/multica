@@ -1002,7 +1002,11 @@ function BoardViewImpl({
 
       <DragOverlay dropAnimation={dropAnimation}>
         {activeIssue ? (
-          <div style={{ width: activeCardWidth }} className={ISSUE_DRAG_OVERLAY_CLASS}>
+          <div
+            data-slot="issue-drag-overlay"
+            style={{ width: activeCardWidth }}
+            className={ISSUE_DRAG_OVERLAY_CLASS}
+          >
             <BoardCardContent
               issue={activeIssue}
               childProgress={childProgressMap.get(activeIssue.id)}

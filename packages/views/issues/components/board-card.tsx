@@ -458,7 +458,7 @@ export const DraggableBoardCard = memo(function DraggableBoardCard({
         data-cursor={cursor ? "" : undefined}
         {...attributes}
         {...listeners}
-        className={`group/card relative transition-opacity duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${isDragging ? "opacity-30" : ""}`}
+        className={`group/card relative transition-opacity duration-150 ease-ui-out motion-reduce:transition-none ${isDragging ? "opacity-30" : ""}`}
         onKeyDown={
           peek
             ? (e) => {
