@@ -314,6 +314,28 @@
     "relation_blocked": "被阻塞"
   },
   "display": {
+    "column_width": "欄寬",
+    "fit_to_screen": "符合畫面",
+    "reset_width": "重設欄寬",
+    "hide_empty_columns": "隱藏空欄",
+    "show_empty_columns": "顯示空欄",
+    "parent_agent_activity": "顯示隱藏子事項的代理活動",
+    "priority_placement": "優先順序位置",
+    "property_placement": "屬性位置",
+    "property_region": "{{property}}的位置",
+    "move_property_up": "向上移動{{property}}",
+    "move_property_down": "向下移動{{property}}",
+    "reference_source": "連結目標",
+    "property_reference_source": "{{property}}的連結目標",
+    "reference_none": "無連結",
+    "reference_own": "使用此屬性的網址",
+    "column_width_value": "{{width}} px",
+    "board_regions": {
+      "header": "頂部",
+      "properties": "屬性區",
+      "footer": "底部",
+      "hidden": "隱藏"
+    },
     "tooltip": "顯示設定",
     "button": "顯示",
     "grouping_section": "分組",

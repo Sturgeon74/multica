@@ -262,7 +262,29 @@ those change without notice. Anchors, slots and hooks stay until the next
 | `[data-mc="bottom-bar"]` | The status bar under the page, on windows wide enough to show it. |
 | `[data-mc="issue-group-header"]` | A status group header in issue lists; `data-status` is the status key (`backlog`, `todo`, `in_progress`, `in_review`, `done`, `blocked`, `cancelled`, or a custom key). |
 | `[data-mc="issue-row"]` | One issue in a list; `data-status`, `data-priority` (`urgent`, `high`, `medium`, `low`, `none`), `data-assignee-type` (`member`, `agent`, `squad` or `none`), `data-parity` (`even` or `odd`, the row's index within its status group, so stripes survive virtual scrolling where `:nth-child` does not) and `data-selected` (`true` or `false`, ticked for bulk actions). |
-| `[data-mc="board-column"]` | One column on a board. |
+| `[data-mc="board-column"]` | A column; `data-group-id` identifies the group in the current grouping. `data-group-kind` is status, assignee, project or property. Status columns expose `data-status` and `data-status-category`. Other groups expose their available `data-assignee-id`, `data-assignee-type`, `data-project-id`, `data-property-id` or `data-option-id`. An absent entity or option ID represents an unassigned or unset group. `data-drag-over="true"` marks a valid hovered destination. |
+| `[data-mc="board-column-header"]` | The title, count and controls for a board column. |
+| `[data-mc="board-column-title"]` | The truncated group title in a column header. |
+| `[data-mc="board-column-count"]` | The issue count in a column header. |
+| `[data-mc="board-column-actions"]` | The controls at the end of a column header. |
+| `[data-mc="board-column-empty"]` | The placeholder shown in a loaded, empty column. |
+| `[data-mc="board-column-cards"]` | The scrollable card container and drop target of a column. |
+| `[data-mc="board-card-link"]` | The primary issue link and keyboard focus target. |
+| `[data-mc="board-card-header"]` | The header of an issue card. |
+| `[data-mc="board-card-identifier"]` | The native issue identifier. |
+| `[data-mc="board-card-priority"]` | The priority indicator or its picker trigger. |
+| `[data-mc="board-card-title"]` | The issue title in a board card. |
+| `[data-mc="board-card-description"]` | The one-line issue description preview. |
+| `[data-mc="board-card-properties"]` | A property row. `data-region` is header, properties or footer. |
+| `[data-mc="board-card-property"]` | A custom property chip. `data-property-id` and `data-property-type` identify the definition. `data-option-id` is the selected option for a single-select property. In that case `--board-property-option-color` supplies its palette color. |
+| `[data-mc="board-card-labels"]` | The group containing the card’s issue labels. |
+| `[data-mc="board-card-linked-references"]` | The group containing linked pull requests. |
+| `[data-mc="board-card-reference"]` | An external link configured on a custom property. |
+| `[data-mc="board-card-footer"]` | The footer of an issue card. |
+| `[data-mc="board-card-assignee"]` | The card’s assignee chip or picker. |
+| `[data-mc="board-card-agent-activity"]` | Issue and hidden sub-issue agent activity in the card header. |
+| `[data-mc="board-card-sub-issue-progress"]` | The completion count and progress ring for sub-issues. |
+| `[data-mc="board-card-updated"]` | The relative updated time in a card’s footer. |
 | `[data-mc="board-card"]` | One issue card on a board; `data-status`, `data-priority` and `data-assignee-type` as on `issue-row`. Cards have no `data-parity` or `data-selected`. |
 | `[data-mc="status-icon"]` | The status glyph (an `svg`). A custom status adds `data-color`, its hex colour, and `data-palette`, its [colour slot](#colour-slots). |
 | `[data-mc="priority-icon"]` | The priority glyph (an `svg`). |
@@ -291,6 +313,8 @@ those change without notice. Anchors, slots and hooks stay until the next
 | `[data-mc="editor-toolbar"]` | The formatting toolbar over selected text; `data-mode` is `format` or `link`. |
 | `[data-mc="editor-menu"]` | A menu floating over the editor while typing; `data-kind` is `slash` or `mention`. |
 | `[data-mc="tab"]` | Desktop only: one tab in `tab-bar`; `data-active` and `data-pinned` are `true` or `false`. |
+
+Status columns provide `--board-status-color` to their descendants. It resolves to the custom status's palette slot or the category's theme color. Use it with `data-status` or `data-status-category` for header accents and column tints. For example, `color-mix(in oklab, var(--board-status-color) 8%, var(--board-column-background, var(--surface)))` blends a subtle tint. Set `--board-column-width` for a theme default and `--board-column-gap` for spacing. The user's width and Fit to screen choices override the theme's default width.
 
 Each label chip sets `--label-color` (its hex colour) and `--label-foreground`
 (a text colour readable on it). Read them to draw a label another way, such
@@ -835,6 +859,10 @@ and dark differ, both defaults are given.
 | `--board-card-padding-y` | `var(--space-sm, 0.75rem)` | Top and bottom padding of a board card. |
 | `--board-card-padding-x` | `0.625rem` | Side padding of a board card. |
 | `--board-card-gap` | `var(--space-xs, 0.5rem)` | Space between cards in a board column. |
+| `--board-column-width` | `280px` | Default width of a board column. An explicit width or Fit to screen in Display takes precedence. |
+| `--board-column-gap` | `1rem` | Horizontal spacing between board columns. |
+| `--board-card-title-size` | `var(--text-body)` | Issue title font size in a board card. |
+| `--board-card-title-weight` | `500` | Issue title font weight in a board card. |
 
 ### Editor content
 

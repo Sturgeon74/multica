@@ -8,6 +8,7 @@ import type { IssueStatus, IssuePriority, ProjectStatus, PropertyFilterValue } f
 import { PROJECT_STATUS_ORDER } from "../../projects/config";
 import { createWorkspaceAwareStorage, registerForWorkspaceRehydration } from "../../platform/workspace-storage";
 import { defaultStorage } from "../../platform/storage";
+import { parseBoardDisplay, type BoardDisplay, type CardPropertyRegion } from "./board-display";
 import {
   advancedFilterFromSimple,
   DUE_DATE_FILTERS,
@@ -364,6 +365,7 @@ export interface IssueViewState {
   cardProperties: CardProperties;
   /** Custom property definition ids whose values render on board/list cards. */
   cardPropertyIds: string[];
+  boardDisplay: BoardDisplay;
   // When false, issues that have a parent (sub-issues) are hidden from the
   // board / list / swimlane so users can focus on top-level parent issues.
   // Purely a display filter — it never touches the parent/child relationship.
@@ -444,6 +446,10 @@ export interface IssueViewState {
   setSortDirection: (dir: SortDirection) => void;
   toggleCardProperty: (key: keyof CardProperties) => void;
   toggleCardPropertyId: (propertyId: string) => void;
+  updateBoardDisplay: (patch: Partial<Omit<BoardDisplay, "propertyRegions" | "referenceSources">>) => void;
+  setCardPropertyRegion: (id: string, region: CardPropertyRegion) => void;
+  setCardReferenceSource: (id: string, source: string | null) => void;
+  moveCardProperty: (id: string, adjacentId: string) => void;
   toggleShowSubIssues: () => void;
   toggleListCollapsed: (status: IssueStatus) => void;
   setSwimlaneGrouping: (grouping: SwimlaneGrouping) => void;
@@ -487,6 +493,7 @@ export const viewStoreSlice = (set: StoreApi<IssueViewState>["setState"]): Issue
   sortDirections: { updated_at: "desc" },
   cardProperties: { ...DEFAULT_CARD_PROPERTIES },
   cardPropertyIds: [],
+  boardDisplay: parseBoardDisplay(undefined),
   showSubIssues: true,
   listCollapsedStatuses: [],
   hiddenStatuses: [...DEFAULT_HIDDEN_STATUSES],
@@ -735,6 +742,31 @@ export const viewStoreSlice = (set: StoreApi<IssueViewState>["setState"]): Issue
         [key]: !state.cardProperties[key],
       },
     })),
+  updateBoardDisplay: (patch) =>
+    set((state) => ({ boardDisplay: { ...state.boardDisplay, ...patch } })),
+  setCardPropertyRegion: (id, region) =>
+    set((state) => {
+      const propertyRegions = { ...state.boardDisplay.propertyRegions };
+      if (region === "properties") delete propertyRegions[id];
+      else propertyRegions[id] = region;
+      return { boardDisplay: { ...state.boardDisplay, propertyRegions } };
+    }),
+  setCardReferenceSource: (id, source) =>
+    set((state) => {
+      const referenceSources = { ...state.boardDisplay.referenceSources };
+      if (source) referenceSources[id] = source;
+      else delete referenceSources[id];
+      return { boardDisplay: { ...state.boardDisplay, referenceSources } };
+    }),
+  moveCardProperty: (id, adjacentId) =>
+    set((state) => {
+      const cardPropertyIds = [...state.cardPropertyIds];
+      const index = cardPropertyIds.indexOf(id);
+      const adjacent = cardPropertyIds.indexOf(adjacentId);
+      if (index === -1 || adjacent === -1) return state;
+      [cardPropertyIds[index], cardPropertyIds[adjacent]] = [adjacentId, id];
+      return { cardPropertyIds };
+    }),
   toggleCardPropertyId: (propertyId) =>
     set((state) => ({
       cardPropertyIds: state.cardPropertyIds.includes(propertyId)
@@ -842,6 +874,7 @@ export const viewStorePersistOptions = (name: string) => ({
     sortDirections: state.sortDirections,
     cardProperties: state.cardProperties,
     cardPropertyIds: state.cardPropertyIds,
+    boardDisplay: state.boardDisplay,
     showSubIssues: state.showSubIssues,
     listCollapsedStatuses: state.listCollapsedStatuses,
     hiddenStatuses: state.hiddenStatuses,
@@ -924,6 +957,7 @@ export function mergeViewStatePersisted<T extends IssueViewState>(
     ...p,
     hiddenStatuses: statusesFromStorage(p.hiddenStatuses ?? legacy?.hiddenStatusCategories, current.hiddenStatuses, p.hiddenStatuses === undefined),
     listCollapsedStatuses: statusesFromStorage(p.listCollapsedStatuses, current.listCollapsedStatuses, p.hiddenStatuses === undefined),
+    boardDisplay: parseBoardDisplay(p.boardDisplay ?? current.boardDisplay),
     cardProperties: {
       ...current.cardProperties,
       ...(p.cardProperties ?? {}),

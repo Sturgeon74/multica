@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useMemo, useState, type ReactNode } from "react";
+import { memo, useCallback, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Virtuoso } from "react-virtuoso";
 import { Ban, EyeOff, FolderMinus, MoreHorizontal, Plus, UserMinus } from "@multica/ui/icons";
@@ -27,6 +27,7 @@ import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { useViewStoreApi } from "@multica/core/issues/stores/view-store-context";
 import { useViewBaseline } from "../surface/view-baseline-context";
 import { StatusHeading } from "./status-heading";
+import { statusIconColor } from "./status-icon";
 import { DraggableBoardCard } from "./board-card";
 import type { ChildProgress } from "./list-row";
 import { useT } from "../../i18n";
@@ -46,7 +47,9 @@ import { paletteColor, useReducedMotion } from "@multica/core/appearance";
 // cannot be faithfully replicated in JavaScript (ICU/V8). Showing an
 // inaccurate indicator is worse than showing none.
 
-export const BOARD_COL_WIDTH = 280;
+import { BOARD_COLUMN_DEFAULT_WIDTH } from "@multica/core/issues/stores/board-display";
+
+export const BOARD_COL_WIDTH = BOARD_COLUMN_DEFAULT_WIDTH;
 export const BOARD_CARD_WIDTH = BOARD_COL_WIDTH - 16 - 8; // col(280) - col p-2(16) - droppable p-1(8)
 
 // Board cards are ~90-140px tall, so ~10 fill a column viewport — unlike the
@@ -113,6 +116,7 @@ export const BoardColumn = memo(function BoardColumn({
   projectId,
   onCreateIssue,
   sortLabel,
+  empty = true,
 }: {
   group: BoardColumnGroup;
   issueIds: string[];
@@ -125,10 +129,12 @@ export const BoardColumn = memo(function BoardColumn({
   projectId?: string;
   onCreateIssue?: (defaults: IssueCreateDefaults) => void;
   sortLabel?: string | null;
+  empty?: boolean;
 }) {
   const status = group.status;
   const wsId = useWorkspaceId();
-  const { entryOf } = useIssueStatuses(wsId);
+  const { entryOf, categoryOf, colorOf } = useIssueStatuses(wsId);
+  const category = status ? categoryOf(status) : undefined;
   const archived = !!status && !!entryOf(status)?.archived_at;
   const { setNodeRef, isOver: droppableIsOver } = useDroppable({ id: group.id });
   // A dragged card whose project workflow does not list this status cannot
@@ -210,7 +216,22 @@ export const BoardColumn = memo(function BoardColumn({
   return (
     <div
       data-mc="board-column"
-      style={{ width: BOARD_COL_WIDTH }}
+      data-group-id={group.id}
+      data-group-kind={status ? "status" : group.propertyId ? "property" : group.projectId !== undefined ? "project" : "assignee"}
+      data-status={status}
+      data-status-category={category}
+      data-property-id={group.propertyId}
+      data-option-id={group.propertyOptionId ?? undefined}
+      data-project-id={group.projectId ?? undefined}
+      data-assignee-id={group.assigneeId ?? undefined}
+      data-assignee-type={group.assigneeType ?? undefined}
+      data-drag-over={isOver || undefined}
+      style={{
+        width: "var(--board-effective-column-width,var(--board-column-width,280px))",
+        "--board-status-color": status && category
+          ? statusIconColor(status, category, colorOf(status))
+          : undefined,
+      } as CSSProperties}
       className={`group/column relative flex shrink-0 flex-col rounded-board-column bg-board-column p-2 transition-shadow duration-150 motion-reduce:transition-none ${
         hint ? "ring-2 ring-brand/30" : ""
       }`}
@@ -246,11 +267,11 @@ export const BoardColumn = memo(function BoardColumn({
           </motion.div>
         )}
       </AnimatePresence>
-      <div className="mb-2 flex items-center justify-between gap-2 px-1.5">
+      <div data-mc="board-column-header" className="mb-2 flex items-center justify-between gap-2 px-1.5">
         <BoardGroupHeading group={group} count={totalCount ?? issueIds.length} />
 
         {/* Right: step handler + add + menu */}
-        <div className="flex min-w-0 items-center gap-1">
+        <div data-mc="board-column-actions" className="flex shrink-0 items-center gap-1">
           {status && <WorkflowStepHandlerBadge status={status} />}
           {/* Column-header popups mount lazily: a board/swimlane renders one
               header per column and almost none of these menus/tooltips are
@@ -394,6 +415,7 @@ export const BoardColumn = memo(function BoardColumn({
           // (MUL-4741): the group id is the stable memento key, so every
           // column's offset survives tab switches/reloads independently.
           data-tab-scroll-root={scrollMementoKey}
+          data-mc="board-column-cards"
           className={`absolute inset-0 overflow-y-auto rounded-lg p-1 transition-colors ${
             isOver && sortLabel
               ? "ring-2 ring-brand/25 bg-accent/15"
@@ -449,8 +471,8 @@ export const BoardColumn = memo(function BoardColumn({
             </SortableContext>
           ) : (
             <>
-              {issueIds.length === 0 && (
-                <p className="py-8 text-center text-caption text-muted-foreground">
+              {empty && issueIds.length === 0 && (
+                <p data-mc="board-column-empty" className="py-8 text-center text-caption text-muted-foreground">
                   {t(($) => $.board.empty_column)}
                 </p>
               )}
@@ -478,7 +500,7 @@ function BoardGroupHeading({
   count: number;
 }) {
   if (group.status) {
-    return <StatusHeading status={group.status} count={count} />;
+    return <StatusHeading status={group.status} count={count} board />;
   }
 
   if (group.propertyId !== undefined) {
@@ -489,11 +511,11 @@ function BoardGroupHeading({
           style={group.propertyOptionColor ? { backgroundColor: paletteColor(group.propertyOptionColor) } : undefined}
         />
         <TruncatedTooltip content={group.title}>
-          <span className="truncate text-body font-medium">
+          <span data-mc="board-column-title" className="truncate text-body font-medium">
             {group.title}
           </span>
         </TruncatedTooltip>
-        <span className="shrink-0 rounded-full bg-background px-1.5 py-0.5 text-micro font-medium tabular-nums text-muted-foreground">
+        <span data-mc="board-column-count" className="shrink-0 rounded-full bg-background px-1.5 py-0.5 text-micro font-medium tabular-nums text-muted-foreground">
           <NumberFlow value={count} format={{ maximumFractionDigits: 0 }} />
         </span>
       </div>
@@ -511,11 +533,11 @@ function BoardGroupHeading({
           </span>
         )}
         <TruncatedTooltip content={group.title}>
-          <span className="truncate text-body font-medium">
+          <span data-mc="board-column-title" className="truncate text-body font-medium">
             {group.title}
           </span>
         </TruncatedTooltip>
-        <span className="shrink-0 rounded-full bg-background px-1.5 py-0.5 text-micro font-medium tabular-nums text-muted-foreground">
+        <span data-mc="board-column-count" className="shrink-0 rounded-full bg-background px-1.5 py-0.5 text-micro font-medium tabular-nums text-muted-foreground">
           <NumberFlow value={count} format={{ maximumFractionDigits: 0 }} />
         </span>
       </div>
@@ -540,11 +562,11 @@ function BoardGroupHeading({
     <div className="flex min-w-0 items-center gap-2">
       {actorIcon}
       <TruncatedTooltip content={group.title}>
-        <span className="truncate text-body font-medium">
+        <span data-mc="board-column-title" className="truncate text-body font-medium">
           {group.title}
         </span>
       </TruncatedTooltip>
-      <span className="shrink-0 rounded-full bg-background px-1.5 py-0.5 text-micro font-medium tabular-nums text-muted-foreground">
+      <span data-mc="board-column-count" className="shrink-0 rounded-full bg-background px-1.5 py-0.5 text-micro font-medium tabular-nums text-muted-foreground">
         <NumberFlow value={count} format={{ maximumFractionDigits: 0 }} />
       </span>
     </div>

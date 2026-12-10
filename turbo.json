@@ -66,6 +66,7 @@
       "passThroughEnv": [
         "REMOTE_DEBUGGING_PORT",
         "MULTICA_DEV_AUTH_TOKEN",
+        "MULTICA_DEV_ISOLATED",
         "MULTICA_DEV_HOME",
         "VITE_DEV_TOOLBAR"
       ]

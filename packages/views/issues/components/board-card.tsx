@@ -11,13 +11,13 @@ import { useWorkspaceId } from "@multica/core/hooks";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { useModalStore } from "@multica/core/modals";
 import { propertyListOptions } from "@multica/core/properties";
-import { CustomPropertyValueDisplay } from "./pickers/custom-property-picker";
+import { BoardProperty } from "./board-property";
 import { descriptionPreview } from "./description-preview";
 import { formatDateOnly, isPastDateOnly } from "@multica/core/issues/date";
 import { CalendarClock, CalendarDays } from "@multica/ui/icons";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { CardControl } from "../../common/card-control";
-import { PropertyIcon } from "../../common/property-icon";
+import { SubIssuesAgentWorkingChip } from "./sub-issues-agent-working-chip";
 import { useWorkspacePaths, issueRouteRef } from "@multica/core/paths";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { useLocale, useT, useTimeAgo } from "../../i18n";
@@ -64,6 +64,11 @@ export const BoardCardContent = memo(function BoardCardContent({
   const timeAgo = useTimeAgo();
   const storeProperties = useViewStore((s) => s.cardProperties);
   const cardPropertyIds = useViewStore((s) => s.cardPropertyIds);
+  const propertyRegions = useViewStore((s) => s.boardDisplay?.propertyRegions);
+  const referenceSources = useViewStore((s) => s.boardDisplay?.referenceSources);
+  const priorityRegion = useViewStore((s) => s.boardDisplay?.priorityRegion) ?? "header";
+  const parentAgentActivity = useViewStore((s) => s.boardDisplay?.parentAgentActivity);
+  const showSubIssues = useViewStore((s) => s.showSubIssues);
   const viewMode = useViewStore((s) => s.viewMode);
   const grouping = useViewStore((s) => s.grouping);
   const swimlaneGrouping = useViewStore((s) => s.swimlaneGrouping);
@@ -84,6 +89,25 @@ export const BoardCardContent = memo(function BoardCardContent({
     .filter((id) => id !== groupedPropertyId)
     .map((id) => workspaceProperties.find((p) => p.id === id))
     .filter((p): p is IssueProperty => !!p && issue.properties?.[p.id] !== undefined);
+  const propertiesIn = (region: "header" | "properties" | "footer") =>
+    cardCustomProperties.filter((property) =>
+      (propertyRegions?.[property.id] ?? "properties") === region);
+  const headerProperties = propertiesIn("header");
+  const bodyProperties = propertiesIn("properties");
+  const footerProperties = propertiesIn("footer");
+  const renderProperty = (property: IssueProperty) => (
+    <BoardProperty
+      key={property.id}
+      issue={issue}
+      property={property}
+      interactive={editable}
+      source={workspaceProperties.find((candidate) =>
+        candidate.id === referenceSources?.[property.id] &&
+        (candidate.id === property.id
+          ? candidate.type === "url" || candidate.type === "multi_url"
+          : property.type === "text" && candidate.type === "url"))}
+    />
+  );
   const labels = issue.labels ?? [];
 
   const surfaceActions = useIssueSurfaceActionsOptional();
@@ -141,6 +165,7 @@ export const BoardCardContent = memo(function BoardCardContent({
           tooltip={priorityLabel}
           triggerRender={
             <button
+              data-mc="board-card-priority"
               type="button"
               aria-label={priorityLabel}
               className="inline-flex size-5 shrink-0 items-center justify-center rounded-xs hover:bg-muted/60"
@@ -152,6 +177,7 @@ export const BoardCardContent = memo(function BoardCardContent({
       </CardControl>
     ) : (
       <span
+        data-mc="board-card-priority"
         aria-label={priorityLabel}
         className="inline-flex size-5 shrink-0 items-center justify-center"
       >
@@ -199,7 +225,8 @@ export const BoardCardContent = memo(function BoardCardContent({
     )
   ) : null;
 
-  const showMetaRow = showAssigneeSection || showStartDate || showDueDate || showChildProgress;
+  const footerPriority = priorityRegion === "footer" ? priorityIconNode : null;
+  const showMetaRow = showAssigneeSection || showStartDate || showDueDate || showChildProgress || !!footerPriority;
   const showRightMeta = !!showStartDate || !!showDueDate || !!showChildProgress || showUpdatedHint;
 
   return (
@@ -208,20 +235,40 @@ export const BoardCardContent = memo(function BoardCardContent({
       data-status={issue.status}
       data-priority={issue.priority}
       data-assignee-type={issue.assignee_type ?? "none"}
-      className="rounded-board-card border-[0.5px] border-board-card-border bg-board-card py-[var(--board-card-padding-y,var(--space-sm,0.75rem))] px-[var(--board-card-padding-x,0.625rem)] shadow-board-card transition-colors group-hover/card:border-foreground/15 group-hover/card:bg-board-card-hover group-data-[popup-open]/card:border-foreground/15 group-data-[popup-open]/card:bg-board-card-hover group-data-[peeked]/card:ring-2 group-data-[peeked]/card:ring-brand/50 group-data-[cursor]/card:border-foreground/15 group-data-[cursor]/card:bg-board-card-hover group-data-[cursor]/card:ring-1 group-data-[cursor]/card:ring-ring/60">
-      {/* Row 1: priority + identifier (left), agent activity + assignee (right) */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 min-w-0">
-          {priorityIconNode}
-          <p className="text-caption tabular-nums text-muted-foreground truncate">{issue.identifier}</p>
-          <IssueBlockedMarker issue={issue} />
+      className="rounded-board-card border-[0.5px] border-board-card-border bg-board-card py-[var(--board-card-padding-y,var(--space-sm,0.75rem))] px-[var(--board-card-padding-x,0.625rem)] shadow-board-card transition-colors [&_[data-card-control]]:relative [&_[data-card-control]]:z-10 group-hover/card:border-foreground/15 group-hover/card:bg-board-card-hover group-data-[popup-open]/card:border-foreground/15 group-data-[popup-open]/card:bg-board-card-hover group-data-[peeked]/card:ring-2 group-data-[peeked]/card:ring-brand/50 group-data-[cursor]/card:border-foreground/15 group-data-[cursor]/card:bg-board-card-hover group-data-[cursor]/card:ring-1 group-data-[cursor]/card:ring-ring/60">
+      <div
+        data-mc="board-card-header"
+        className={headerProperties.length > 0
+          ? "grid grid-cols-[fit-content(55%)_minmax(0,1fr)] items-start gap-x-2 gap-y-1"
+          : "flex items-center justify-between gap-2"}
+      >
+        <div className="flex min-w-0 items-center gap-1.5">
+          {priorityRegion === "header" && priorityIconNode}
+          <p data-mc="board-card-identifier" className="truncate text-caption tabular-nums text-muted-foreground">{issue.identifier}</p>
+          <span className="contents [&>*]:relative [&>*]:z-10">
+            <IssueBlockedMarker issue={issue} />
             <IssueDuplicateOfMarker issue={issue} insideLink />
+          </span>
         </div>
-        <IssueAgentActivityIndicator issueId={issue.id} />
+        {headerProperties.length > 0 && (
+          <div data-mc="board-card-properties" data-region="header" className="flex w-full min-w-0 flex-wrap items-center justify-end gap-1">
+            {headerProperties.map(renderProperty)}
+          </div>
+        )}
+        <div
+          data-mc="board-card-agent-activity"
+          className={`relative z-10 flex max-w-full items-center gap-1 empty:hidden ${headerProperties.length > 0
+            ? "col-span-2 flex-wrap justify-self-end"
+            : "shrink-0"}`}
+        >
+          {parentAgentActivity && showSubIssues === false && !!childProgress && (
+            <SubIssuesAgentWorkingChip parentIssueId={issue.id} align="end" />
+          )}
+          <IssueAgentActivityIndicator issueId={issue.id} />
+        </div>
       </div>
 
-      {/* Row 2: Title */}
-      <p className="mt-1 text-body font-medium leading-snug cjk:leading-normal line-clamp-2">
+      <p data-mc="board-card-title" className="mt-1 text-body font-medium leading-snug cjk:leading-normal line-clamp-2 [font-size:var(--board-card-title-size,var(--text-body))] [font-weight:var(--board-card-title-weight,500)]">
         {issue.title}
       </p>
 
@@ -229,7 +276,7 @@ export const BoardCardContent = memo(function BoardCardContent({
         const preview = descriptionPreview(issue.description!);
         if (!preview) return null;
         return (
-          <p className="mt-1 text-caption text-muted-foreground line-clamp-1">
+          <p data-mc="board-card-description" className="mt-1 text-caption text-muted-foreground line-clamp-1">
             {preview}
           </p>
         );
@@ -238,8 +285,8 @@ export const BoardCardContent = memo(function BoardCardContent({
       {/* Chip row: status + project + labels + PRs + custom property values.
           The status chip renders only for a CUSTOM status — the column header
           already names the category. (MUL-6243) */}
-      {(showCustomStatus || showProject || showLabels || showPullRequests || cardCustomProperties.length > 0) && (
-        <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
+      {(showCustomStatus || showProject || showLabels || showPullRequests || bodyProperties.length > 0) && (
+        <div data-mc="board-card-properties" data-region="properties" className="mt-1.5 flex flex-wrap items-center gap-1.5">
           <CustomStatusChip status={issue.status} />
           {showProject && (
             <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 px-1.5 py-0.5 text-micro text-muted-foreground max-w-[160px]">
@@ -247,39 +294,39 @@ export const BoardCardContent = memo(function BoardCardContent({
               <span className="truncate">{project!.title}</span>
             </span>
           )}
-          {showLabels && labels.slice(0, 2).map((label) => (
-            <LabelChip key={label.id} label={label} />
-          ))}
-          {showLabels && labels.length > 2 && (
-            <span className="text-micro text-muted-foreground">
-              +{labels.length - 2}
+          {showLabels && (
+            <span data-mc="board-card-labels" className="contents">
+              {labels.slice(0, 2).map((label) => <LabelChip key={label.id} label={label} />)}
+              {labels.length > 2 && <span className="text-micro text-muted-foreground">+{labels.length - 2}</span>}
             </span>
           )}
           {showPullRequests && (
-            <IssuePullRequestChips pullRequests={pullRequests} max={2} insideLink />
-          )}
-          {cardCustomProperties.map((property) => (
-            <span
-              key={property.id}
-              className="inline-flex max-w-[160px] items-center gap-1 rounded-full bg-muted/60 px-1.5 py-0.5 text-micro text-muted-foreground"
-            >
-              <PropertyIcon property={property} className="size-3 text-micro" />
-              <CustomPropertyValueDisplay property={property} value={issue.properties?.[property.id]} />
+            <span data-mc="board-card-linked-references" className="contents [&>*]:relative [&>*]:z-10">
+              <IssuePullRequestChips pullRequests={pullRequests} max={2} insideLink />
             </span>
-          ))}
+          )}
+          {bodyProperties.map(renderProperty)}
         </div>
       )}
 
       {/* Meta row: assignee (left), start date, due date, child progress (right) */}
-      {showMetaRow && (
-        <div className="mt-2 flex items-center justify-between gap-2">
+      {(showMetaRow || footerProperties.length > 0) && (
+        <div data-mc="board-card-footer" className="mt-2">
+          {(footerProperties.length > 0 || footerPriority) && (
+            <div data-mc="board-card-properties" data-region="footer" className="flex flex-wrap items-center gap-1.5">
+              {footerProperties.map(renderProperty)}
+              {footerPriority}
+            </div>
+          )}
+          {(showAssigneeSection || showRightMeta) && (
+          <div className={`flex items-center justify-between gap-2 ${footerProperties.length || footerPriority ? "mt-1.5" : ""}`}>
           {showAssigneeSection && (
-            <div className="min-w-0 flex-1">
+            <div data-mc="board-card-assignee" className="min-w-0 flex-1">
               {assigneeNode}
             </div>
           )}
           {showRightMeta && (
-            <div className="ml-auto flex shrink-0 items-center gap-2">
+            <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">
               {showStartDate && (
                 canEdit ? (
                   <CardControl className="flex shrink-0">
@@ -337,7 +384,7 @@ export const BoardCardContent = memo(function BoardCardContent({
                 )
               )}
               {showChildProgress && (
-                <div className="inline-flex shrink-0 items-center gap-1">
+                <div data-mc="board-card-sub-issue-progress" className="inline-flex shrink-0 items-center gap-1">
                   <ProgressRing done={childProgress!.done} total={childProgress!.total} size={14} />
                   <span className="text-micro text-muted-foreground tabular-nums font-medium">
                     {childProgress!.done}/{childProgress!.total}
@@ -345,11 +392,13 @@ export const BoardCardContent = memo(function BoardCardContent({
                 </div>
               )}
               {showUpdatedHint && (
-                <span className="shrink-0 text-caption text-muted-foreground">
+                <span data-mc="board-card-updated" className="shrink-0 text-caption text-muted-foreground">
                   {t(($) => $.card.updated_ago, { time: timeAgo(issue.updated_at) })}
                 </span>
               )}
             </div>
+          )}
+          </div>
           )}
         </div>
       )}
@@ -409,7 +458,7 @@ export const DraggableBoardCard = memo(function DraggableBoardCard({
         data-cursor={cursor ? "" : undefined}
         {...attributes}
         {...listeners}
-        className={`group/card transition-opacity duration-150 ease-ui-out motion-reduce:transition-none ${isDragging ? "opacity-30" : ""}`}
+        className={`group/card relative transition-opacity duration-150 ease-ui-out motion-reduce:transition-none ${isDragging ? "opacity-30" : ""}`}
         onKeyDown={
           peek
             ? (e) => {
@@ -417,7 +466,7 @@ export const DraggableBoardCard = memo(function DraggableBoardCard({
                 // never a picker button inside it). The board registers no
                 // keyboard drag sensor, so Space is free here.
                 if (e.key !== " " || e.repeat) return;
-                if (e.target !== e.currentTarget && (e.target as HTMLElement).tagName !== "A") return;
+                if (e.target !== e.currentTarget && !(e.target as HTMLElement).hasAttribute("data-board-issue-link")) return;
                 e.preventDefault();
                 peek.toggle(issue.id);
               }
@@ -427,16 +476,18 @@ export const DraggableBoardCard = memo(function DraggableBoardCard({
         <AppLink
           href={p.issueDetail(issueRouteRef(issue))}
           newTabTitle={issue.identifier}
-          className={`group block transition-colors ${isDragging ? "pointer-events-none" : ""}`}
+          data-mc="board-card-link"
+          data-board-issue-link=""
+          aria-label={`${issue.identifier} ${issue.title}`}
+          className={`absolute inset-0 z-1 rounded-board-card focus-visible:outline-2 focus-visible:outline-ring ${isDragging ? "pointer-events-none" : ""}`}
           {...peekLinkProps}
-        >
-          <BoardCardContent
-            issue={issue}
-            editable
-            childProgress={childProgress}
-            project={project}
-          />
-        </AppLink>
+        />
+        <BoardCardContent
+          issue={issue}
+          editable
+          childProgress={childProgress}
+          project={project}
+        />
       </div>
     </IssueActionsContextMenu>
   );

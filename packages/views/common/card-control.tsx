@@ -36,20 +36,29 @@ function blockEnclosingDrag(control: HTMLElement) {
  * DropdownMenu inside would never open. With the press default kept, a press
  * that moves would natively drag the enclosing link, so that `dragstart` is
  * cancelled instead. `click` is cancelled so the enclosing link does not
- * navigate.
+ * navigate. A sibling link uses hasOwnLink to keep its own activation.
  */
-export function CardControl({ children, className }: { children: ReactNode; className?: string }) {
+export function CardControl({
+  children,
+  className,
+  hasOwnLink = false,
+}: {
+  children: ReactNode;
+  className?: string;
+  hasOwnLink?: boolean;
+}) {
   return (
     <div
+      data-card-control=""
       className={className}
       onPointerDown={(event: PointerEvent<HTMLDivElement>) => {
         event.stopPropagation();
-        blockEnclosingDrag(event.currentTarget);
+        if (!hasOwnLink) blockEnclosingDrag(event.currentTarget);
       }}
       onMouseDown={stopPropagation}
       onClick={(event) => {
         event.stopPropagation();
-        event.preventDefault();
+        if (!hasOwnLink) event.preventDefault();
       }}
     >
       {children}

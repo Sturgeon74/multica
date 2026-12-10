@@ -178,6 +178,21 @@ const BUILT_IN_ICON_COLOR: Record<BuiltInIssueStatus, string> = {
   cancelled: "text-status-cancelled",
 };
 
+const STATUS_COLORS: Record<BuiltInIssueStatus, string> = {
+  backlog: "var(--status-backlog,var(--muted-foreground))",
+  todo: "var(--status-todo,var(--muted-foreground))",
+  in_progress: "var(--status-in-progress,var(--warning))",
+  in_review: "var(--status-in-review,var(--success))",
+  done: "var(--status-done,var(--info))",
+  blocked: "var(--status-blocked,var(--destructive))",
+  cancelled: "var(--status-cancelled,var(--muted-foreground))",
+};
+
+export function statusIconColor(status: IssueStatus, category: IssueStatusCategory, color: string | null): string {
+  if (isBuiltInIssueStatus(status)) return STATUS_COLORS[status];
+  return paletteColor(color) ?? STATUS_COLORS[CATEGORY_RENDERER[category]];
+}
+
 // Public component
 
 export function StatusIcon({

@@ -1704,6 +1704,7 @@ export function resumeDaemonAfterAbortedUpdateInstall(): void {
 }
 
 export interface SetupDaemonManagerOptions {
+  disableManagement?: boolean;
   onStatusChange?: (status: DaemonStatus) => void;
   onPrefsChange?: (prefs: DaemonPrefs) => void;
 }
@@ -1728,6 +1729,32 @@ export function setupDaemonManager(
   },
   options: SetupDaemonManagerOptions = {},
 ): DaemonManagerController {
+  if (options.disableManagement) {
+    // Fixture builds must never read shared Desktop daemon preferences,
+    // probe an installed CLI, mint a daemon token or claim an existing agent.
+    const getStatus = async (): Promise<DaemonStatus> => ({ state: "stopped" });
+    const unavailable = async () => ({ success: false, error: "Daemon disabled in isolated development." });
+    const getPrefs = async (): Promise<DaemonPrefs> => ({ autoStart: false, autoStop: false });
+    for (const channel of ["set-target-api-url", "sync-token", "clear-token", "auto-start", "retry-install"]) {
+      ipcMain.handle(`daemon:${channel}`, () => undefined);
+    }
+    for (const channel of ["start", "stop", "restart", "focus-environment", "open-log-file"]) {
+      ipcMain.handle(`daemon:${channel}`, unavailable);
+    }
+    ipcMain.handle("daemon:get-status", getStatus);
+    ipcMain.handle("daemon:get-host-name", () => hostname());
+    ipcMain.handle("daemon:get-prefs", getPrefs);
+    ipcMain.handle("daemon:set-prefs", getPrefs);
+    ipcMain.handle("daemon:is-cli-installed", () => false);
+    ipcMain.handle("daemon:probe-runtimes", () => ({ probeResult: "error" }));
+    ipcMain.handle("daemon:reauthenticate", (): ReauthResult => ({
+      ok: false,
+      reason: "transient",
+      message: "Daemon disabled in isolated development.",
+    }));
+    return { start: unavailable, stop: unavailable, restart: unavailable, getStatus, getPrefs };
+  }
+
   getMainWindow = windowGetter;
   getStatusWindows = statusWindowsGetter;
   onDaemonStatusChange = options.onStatusChange ?? null;

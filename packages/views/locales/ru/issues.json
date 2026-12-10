@@ -334,6 +334,28 @@
     "relation_blocked": "Заблокировано"
   },
   "display": {
+    "column_width": "Ширина столбцов",
+    "fit_to_screen": "Уместить на экране",
+    "reset_width": "Сбросить ширину",
+    "hide_empty_columns": "Скрыть пустые столбцы",
+    "show_empty_columns": "Показать пустые столбцы",
+    "parent_agent_activity": "Показывать активность агентов в скрытых подзадачах",
+    "priority_placement": "Положение приоритета",
+    "property_placement": "Положение свойств",
+    "property_region": "Положение «{{property}}»",
+    "move_property_up": "Переместить «{{property}}» вверх",
+    "move_property_down": "Переместить «{{property}}» вниз",
+    "reference_source": "Адрес ссылки",
+    "property_reference_source": "Адрес ссылки «{{property}}»",
+    "reference_none": "Без ссылки",
+    "reference_own": "Использовать URL этого свойства",
+    "column_width_value": "{{width}} px",
+    "board_regions": {
+      "header": "Заголовок",
+      "properties": "Свойства",
+      "footer": "Нижняя часть",
+      "hidden": "Скрыто"
+    },
     "tooltip": "Настройки отображения",
     "button": "Отображение",
     "grouping_section": "Группировка",

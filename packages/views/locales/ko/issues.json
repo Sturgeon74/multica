@@ -314,6 +314,28 @@
     "relation_blocked": "차단됨"
   },
   "display": {
+    "column_width": "열 너비",
+    "fit_to_screen": "화면에 맞추기",
+    "reset_width": "너비 재설정",
+    "hide_empty_columns": "빈 열 숨기기",
+    "show_empty_columns": "빈 열 표시",
+    "parent_agent_activity": "숨겨진 하위 이슈의 에이전트 활동 표시",
+    "priority_placement": "우선순위 위치",
+    "property_placement": "속성 위치",
+    "property_region": "{{property}} 위치",
+    "move_property_up": "{{property}} 위로 이동",
+    "move_property_down": "{{property}} 아래로 이동",
+    "reference_source": "링크 대상",
+    "property_reference_source": "{{property}}의 링크 대상",
+    "reference_none": "링크 없음",
+    "reference_own": "이 속성의 URL 사용",
+    "column_width_value": "{{width}} px",
+    "board_regions": {
+      "header": "헤더",
+      "properties": "속성",
+      "footer": "푸터",
+      "hidden": "숨김"
+    },
     "tooltip": "보기 설정",
     "button": "보기",
     "grouping_section": "그룹화",

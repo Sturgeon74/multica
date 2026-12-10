@@ -321,6 +321,28 @@
     "relation_blocked": "Bloqué"
   },
   "display": {
+    "column_width": "Largeur des colonnes",
+    "fit_to_screen": "Ajuster à l’écran",
+    "reset_width": "Réinitialiser la largeur",
+    "hide_empty_columns": "Masquer les colonnes vides",
+    "show_empty_columns": "Afficher les colonnes vides",
+    "parent_agent_activity": "Afficher l’activité des agents des sous-tâches masquées",
+    "priority_placement": "Emplacement de la priorité",
+    "property_placement": "Emplacement des propriétés",
+    "property_region": "Emplacement de {{property}}",
+    "move_property_up": "Monter {{property}}",
+    "move_property_down": "Descendre {{property}}",
+    "reference_source": "Destination du lien",
+    "property_reference_source": "Destination du lien de {{property}}",
+    "reference_none": "Aucun lien",
+    "reference_own": "Utiliser les URL de cette propriété",
+    "column_width_value": "{{width}} px",
+    "board_regions": {
+      "header": "En-tête",
+      "properties": "Propriétés",
+      "footer": "Pied de carte",
+      "hidden": "Masqué"
+    },
     "tooltip": "Paramètres d'affichage",
     "button": "Affichage",
     "grouping_section": "Regroupement",

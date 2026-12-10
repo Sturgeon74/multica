@@ -321,6 +321,28 @@
     "relation_blocked": "Blocked"
   },
   "display": {
+    "column_width": "Column width",
+    "fit_to_screen": "Fit to screen",
+    "reset_width": "Reset width",
+    "hide_empty_columns": "Hide empty columns",
+    "show_empty_columns": "Show empty columns",
+    "parent_agent_activity": "Show agent activity from hidden sub-issues",
+    "priority_placement": "Priority placement",
+    "property_placement": "Property placement",
+    "property_region": "Placement for {{property}}",
+    "move_property_up": "Move {{property}} up",
+    "move_property_down": "Move {{property}} down",
+    "reference_source": "Link destination",
+    "property_reference_source": "Link destination for {{property}}",
+    "reference_none": "No link",
+    "reference_own": "Use this property's URLs",
+    "column_width_value": "{{width}} px",
+    "board_regions": {
+      "header": "Header",
+      "properties": "Properties",
+      "footer": "Footer",
+      "hidden": "Hidden"
+    },
     "tooltip": "Display settings",
     "button": "Display",
     "grouping_section": "Grouping",

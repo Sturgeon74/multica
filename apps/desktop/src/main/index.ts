@@ -204,6 +204,7 @@ if (process.platform !== "win32") {
 ignoreBrokenStdio();
 
 const PROTOCOL = "multica";
+const isolatedDevelopment = is.dev && process.env.MULTICA_DEV_ISOLATED === "1";
 const devLog = is.dev ? createBestEffortDevLog() : undefined;
 
 // Where the main process parks a freeze/crash breadcrumb until the next
@@ -885,13 +886,12 @@ if (is.dev) {
 
 // --- Protocol registration -----------------------------------------------
 
-if (process.defaultApp) {
-  // In dev, register with the path to the electron binary + app path
-  app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [
-    app.getAppPath(),
-  ]);
-} else {
-  app.setAsDefaultProtocolClient(PROTOCOL);
+if (!isolatedDevelopment) {
+  if (process.defaultApp) {
+    app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [app.getAppPath()]);
+  } else {
+    app.setAsDefaultProtocolClient(PROTOCOL);
+  }
 }
 
 // --- Single instance lock ------------------------------------------------
@@ -904,7 +904,7 @@ if (!gotTheLock) {
   // Register before `ready`: macOS can deliver a cold-start URL while runtime
   // config is still loading. handleDeepLink queues the payload until both the
   // main window and its matching React listener exist.
-  app.on("open-url", (event, url) => {
+  if (!isolatedDevelopment) app.on("open-url", (event, url) => {
     event.preventDefault();
     handleDeepLink(url);
   });
@@ -916,7 +916,7 @@ if (!gotTheLock) {
 
     // On Windows the deep link URL is the last argv entry
     const deepLinkUrl = argv.find((arg) => arg.startsWith(`${PROTOCOL}://`));
-    if (deepLinkUrl) handleDeepLink(deepLinkUrl);
+    if (deepLinkUrl && !isolatedDevelopment) handleDeepLink(deepLinkUrl);
   });
 
   // Windows/Linux cold-start deep links are safe to parse now. Delivery is
@@ -925,7 +925,7 @@ if (!gotTheLock) {
   const coldStartDeepLink = process.argv.find((arg) =>
     arg.startsWith(`${PROTOCOL}://`),
   );
-  if (coldStartDeepLink) handleDeepLink(coldStartDeepLink);
+  if (coldStartDeepLink && !isolatedDevelopment) handleDeepLink(coldStartDeepLink);
 
   // scripts/dev-env.sh starts a managed dev Desktop signed in by handing it
   // the token a browser login would deliver. An environment variable rather
@@ -955,6 +955,17 @@ if (!gotTheLock) {
         appUrl: viteEnv.VITE_APP_URL,
       },
     });
+
+    if (isolatedDevelopment && (
+      !process.env.DESKTOP_APP_SUFFIX ||
+      !runtimeConfigResult.ok ||
+      ![runtimeConfigResult.config.apiUrl, runtimeConfigResult.config.wsUrl, runtimeConfigResult.config.appUrl]
+        .every((value) => ["localhost", "127.0.0.1", "[::1]"].includes(new URL(value).hostname))
+    )) {
+      console.error("Isolated Desktop requires a named development profile and loopback URLs.");
+      app.exit(1);
+      return;
+    }
 
     electronApp.setAppUserModelId(
       is.dev ? "ai.multica.desktop.dev" : "ai.multica.desktop",
@@ -1361,6 +1372,7 @@ if (!gotTheLock) {
       () => mainWindows.mostRecent(),
       () => mainWindows.all(),
       {
+        disableManagement: isolatedDevelopment,
         onStatusChange: (status) => {
           daemonTrayController?.setStatus(status);
         },
