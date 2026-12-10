@@ -29,7 +29,9 @@ export function StatusHeading({
             <span data-mc="board-column-title" className="truncate">{label}</span>
           </TruncatedTooltip>
         </span>
-        <span data-mc="board-column-count" className="shrink-0 text-caption tabular-nums text-muted-foreground">{count}</span>
+        <span data-mc="board-column-count" className="shrink-0 text-caption tabular-nums text-muted-foreground">
+          <NumberFlow value={count} format={{ maximumFractionDigits: 0 }} />
+        </span>
       </div>
     );
   }
