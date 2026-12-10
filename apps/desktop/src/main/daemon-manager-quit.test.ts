@@ -77,6 +77,20 @@ function addWindow(initiallyVisible = true) {
   return window;
 }
 
+it("keeps isolated daemon preferences disabled without using shared preferences", async () => {
+  const { readFile, writeFile } = await import("fs/promises");
+  const { setupDaemonManager } = await import("./daemon-manager");
+  const controller = setupDaemonManager(() => null, undefined, { disableManagement: true });
+  const disabledPrefs = { autoStart: false, autoStop: false };
+
+  await expect(controller.getPrefs()).resolves.toEqual(disabledPrefs);
+  await expect(context.handlers.get("daemon:get-prefs")!({})).resolves.toEqual(disabledPrefs);
+  await expect(context.handlers.get("daemon:set-prefs")!({}, { autoStart: true, showTrayTaskCount: true }))
+    .resolves.toEqual(disabledPrefs);
+  expect(readFile).not.toHaveBeenCalled();
+  expect(writeFile).not.toHaveBeenCalled();
+});
+
 describe("desktop quit uses the CLI lifecycle", () => {
   beforeEach(() => {
     vi.resetModules(); vi.clearAllMocks(); vi.useFakeTimers(); context.handlers.clear();
