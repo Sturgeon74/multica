@@ -119,6 +119,8 @@ multica issue comment unpin <comment-id>
 multica issue runs MUL-123
 ```
 
+For conditional synchronization, run `multica issue bridge capabilities` on the selected workspace. Compatible servers support `multica issue bridge apply` with a JSON request on stdin. Require `suppress_run: true`, send the current revision for updates and check the JSON response for `conflict` even when the command exits successfully.
+
 Read long descriptions or comments from stdin to avoid dealing with newlines and quoting:
 
 ```bash

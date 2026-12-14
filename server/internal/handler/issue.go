@@ -3851,6 +3851,10 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 	if writeIfFieldTooLong(w, err) {
 		return
 	}
+	if errors.Is(err, issueguard.ErrJiraAssociation) {
+		writeError(w, http.StatusConflict, issueguard.ErrJiraAssociation.Error())
+		return
+	}
 	if errors.Is(err, service.ErrActiveDuplicate) {
 		dup := *res.DuplicateIssue
 		existing := issueToResponse(dup, h.getIssuePrefix(r.Context(), dup.WorkspaceID))

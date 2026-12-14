@@ -119,6 +119,8 @@ multica issue comment unpin <comment-id>
 multica issue runs MUL-123
 ```
 
+조건부 동기화를 사용하려면 선택한 워크스페이스에서 `multica issue bridge capabilities`를 실행합니다. 지원하는 서버에서는 `multica issue bridge apply`의 표준 입력으로 JSON 요청을 전달합니다. `suppress_run: true`를 지정하고 업데이트할 때는 현재 리비전도 포함합니다. 명령이 성공해도 JSON 응답의 `conflict`를 확인하세요.
+
 긴 설명이나 댓글은 stdin에서 읽어 줄바꿈과 따옴표 처리를 피할 수 있습니다.
 
 ```bash

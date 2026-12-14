@@ -119,6 +119,8 @@ multica issue comment unpin <comment-id>
 multica issue runs MUL-123
 ```
 
+条件付き同期を行うには、対象のワークスペースで `multica issue bridge capabilities` を実行します。対応サーバーでは `multica issue bridge apply` の標準入力に JSON を渡せます。`suppress_run: true` を指定し、更新時には現在のリビジョンも含めます。コマンドが正常終了しても JSON 応答の `conflict` を確認してください。
+
 長い説明やコメントは stdin から読み込むと、改行や引用符の扱いに悩まずに済みます:
 
 ```bash

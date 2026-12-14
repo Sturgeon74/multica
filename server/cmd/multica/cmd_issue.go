@@ -1069,13 +1069,15 @@ func runIssueList(cmd *cobra.Command, _ []string) error {
 		path += "?" + params.Encode()
 	}
 
-	var result map[string]any
+	var result issuePageRead
 	if err := client.GetJSON(ctx, path, &result); err != nil {
 		return fmt.Errorf("list issues: %w", err)
 	}
-
-	issuesRaw, _ := result["issues"].([]any)
-	total, totalOK := result["total"].(float64)
+	issuesRaw := make([]any, len(result.Issues))
+	for i, item := range result.Issues {
+		issuesRaw[i] = map[string]any(item)
+	}
+	total, totalOK := result.Total.(float64)
 	returned := len(issuesRaw)
 	// total cannot end a walk on its own. The server answers with the row
 	// count it just returned when its count query fails, and a newer backend
@@ -1432,10 +1434,11 @@ func runIssueGet(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("resolve issue: %w", err)
 	}
 
-	var issue map[string]any
-	if err := client.GetJSON(ctx, "/api/issues/"+issueRef.ID, &issue); err != nil {
+	var raw issueRead
+	if err := client.GetJSON(ctx, "/api/issues/"+issueRef.ID, &raw); err != nil {
 		return fmt.Errorf("get issue: %w", err)
 	}
+	issue := map[string]any(raw)
 	issueID := strVal(issue, "id")
 	if issueID == "" {
 		issueID = issueRef.ID

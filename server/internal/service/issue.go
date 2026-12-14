@@ -411,6 +411,11 @@ func (s *IssueService) createOnce(ctx context.Context, p IssueCreateParams, opts
 		return IssueCreateResult{}, err
 	}
 
+	if p.Description.Valid {
+		if err := issueguard.CheckJiraDispatch(ctx, tx, p.WorkspaceID, p.Title, p.Description.String); err != nil {
+			return IssueCreateResult{}, err
+		}
+	}
 	duplicate, found, err := issueguard.LockAndFindActiveDuplicate(ctx, qtx, p.WorkspaceID, projectID, p.ParentIssueID, p.Title, p.AllowDuplicate)
 	if err != nil {
 		return IssueCreateResult{}, fmt.Errorf("duplicate guard: %w", err)

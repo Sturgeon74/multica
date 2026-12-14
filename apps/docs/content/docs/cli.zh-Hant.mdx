@@ -119,6 +119,8 @@ multica issue comment unpin <comment-id>
 multica issue runs MUL-123
 ```
 
+如需條件式同步，請在目標工作區執行 `multica issue bridge capabilities`。相容的伺服器支援透過標準輸入將 JSON 請求傳給 `multica issue bridge apply`。請指定 `suppress_run: true`，更新時還需提供目前的修訂版本號碼。即使命令成功結束，也要檢查 JSON 回應中的 `conflict` 欄位。
+
 長描述或評論從 stdin 讀取，避免處理換行和引號：
 
 ```bash
